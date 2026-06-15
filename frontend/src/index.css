@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: #0a0e14; }
+
+/* slim scrollbar for the terminal feed */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }

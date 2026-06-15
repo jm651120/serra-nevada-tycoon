@@ -1,0 +1,33 @@
+# ---- Secrets / environment ----
+.env
+.env.*
+!.env.example
+
+# ---- Python ----
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Data & game saves (regenerated locally; may be large; saves are user data) ----
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- Node / frontend build ----
+node_modules/
+dist/
+.vite/
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Serra Nevada Tycoon — Manager's Terminal</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
+         background: #0f1216; color: #e8edf2; }
+  header { padding: 16px 22px; border-bottom: 1px solid #232a33; }
+  h1 { margin: 0; font-size: 18px; }
+  .sub { color: #8b97a6; font-size: 12px; margin-top: 2px; }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 0; height: calc(100vh - 64px); }
+  .panel { padding: 18px 22px; overflow-y: auto; }
+  .panel.left { border-right: 1px solid #232a33; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { background: #161b22; border: 1px solid #232a33; border-radius: 10px; padding: 12px; }
+  .kpi .label { color: #8b97a6; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .section-title { color: #8b97a6; font-size: 11px; text-transform: uppercase;
+                   letter-spacing: .04em; margin: 22px 0 8px; }
+  .post { background: #161b22; border: 1px solid #232a33; border-radius: 10px;
+          padding: 12px 14px; margin-bottom: 10px; }
+  .post .top { display: flex; justify-content: space-between; align-items: center; }
+  .post .user { font-weight: 600; }
+  .stars { letter-spacing: 2px; }
+  .pos { color: #4ade80; } .neg { color: #f87171; } .mix { color: #fbbf24; }
+  .post .text { margin-top: 6px; color: #cdd6df; }
+  .tag { font-size: 10px; color: #6b7785; border: 1px solid #2c343d;
+         border-radius: 999px; padding: 1px 7px; margin-left: 6px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Serra Nevada Tycoon — Manager's Terminal</h1>
+    <div class="sub">Phase 1 proof: reviews arrive asynchronously while the sim ticks at a steady cadence.</div>
+  </header>
+  <main>
+    <section class="panel left">
+      <div class="kpis">
+        <div class="kpi"><div class="label">Game day</div><div class="value" id="day">–</div></div>
+        <div class="kpi"><div class="label">Weather</div><div class="value" id="weather" style="font-size:13px">–</div></div>
+        <div class="kpi"><div class="label">Avg satisfaction</div><div class="value" id="sat">–</div></div>
+        <div class="kpi"><div class="label">Cash (€)</div><div class="value" id="cash">–</div></div>
+        <div class="kpi"><div class="label">Visitors today</div><div class="value" id="visitors">–</div></div>
+        <div class="kpi"><div class="label">Passes today</div><div class="value" id="passes">–</div></div>
+        <div class="kpi"><div class="label">Last-day profit (€)</div><div class="value" id="profit">–</div></div>
+        <div class="kpi"><div class="label">Marketing (€/day)</div><div class="value" id="marketing">–</div></div>
+        <div class="kpi"><div class="label">Snow / runs</div><div class="value" id="snow" style="font-size:13px">–</div></div>
+        <div class="kpi"><div class="label">Tick (median ms)</div><div class="value" id="tick">–</div></div>
+        <div class="kpi"><div class="label">Reviews done</div><div class="value" id="done">–</div></div>
+        <div class="kpi"><div class="label">Cost (USD)</div><div class="value" id="cost">–</div></div>
+        <div class="kpi"><div class="label">Dropped (queue)</div><div class="value" id="dropq">–</div></div>
+        <div class="kpi"><div class="label">Cache hits</div><div class="value" id="cache">–</div></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-title">Social feed (live)</div>
+      <div id="feed"></div>
+    </section>
+  </main>
+<script>
+  const S = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+  const cls = (s) => s === "positive" ? "pos" : s === "negative" ? "neg" : "mix";
+
+  function addPost(p) {
+    const feed = document.getElementById("feed");
+    const el = document.createElement("div");
+    el.className = "post";
+    el.innerHTML = `<div class="top">
+        <span class="user">@${p.username ?? "guest"}</span>
+        <span class="stars ${cls(p.sentiment)}">${S(p.rating ?? 0)}</span>
+      </div>
+      <div class="text">${p.text ?? ""}${p.cached ? '<span class="tag">cached</span>' : ""}</div>`;
+    feed.prepend(el);
+    while (feed.children.length > 40) feed.removeChild(feed.lastChild);
+  }
+
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/events`);
+  ws.onmessage = (e) => addPost(JSON.parse(e.data));
+
+  async function poll() {
+    try {
+      const s = await (await fetch("/state")).json();
+      document.getElementById("day").textContent = s.game_day;
+      document.getElementById("weather").textContent = s.weather;
+      document.getElementById("sat").textContent = s.avg_satisfaction;
+      const e = s.economy;
+      document.getElementById("cash").textContent = Math.round(e.cash).toLocaleString();
+      document.getElementById("visitors").textContent = e.visited_today;
+      document.getElementById("passes").textContent = e.passes_today;
+      document.getElementById("profit").textContent = e.last_day
+        ? (e.last_day.profit >= 0 ? "+" : "") + Math.round(e.last_day.profit).toLocaleString()
+        : "–";
+      document.getElementById("marketing").textContent = Math.round(e.marketing_per_day).toLocaleString();
+      const zones = e.zones || [];
+      const openZones = zones.filter((z) => z.runs_open);
+      document.getElementById("snow").textContent =
+        openZones.length + "/" + zones.length + " open (" +
+        (openZones.map((z) => z.name.split(" ")[0]).join(", ") || "none") + ")";
+      document.getElementById("tick").textContent = s.tick_ms.median;
+      document.getElementById("done").textContent = s.reviews.completed;
+      document.getElementById("cost").textContent = "$" + s.cost_total_usd;
+      document.getElementById("dropq").textContent = s.reviews.dropped_queue_full;
+      document.getElementById("cache").textContent = s.cache_hits;
+    } catch (_) {}
+  }
+  poll();
+  setInterval(poll, 2000);
+</script>
+</body>
+</html>

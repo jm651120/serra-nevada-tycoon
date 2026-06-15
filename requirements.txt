@@ -1,0 +1,10 @@
+numpy>=1.26
+fastapi>=0.110
+uvicorn[standard]>=0.27
+# Current CA bundle — fixes "certificate has expired" from a stale system trust
+# store when fetching real Open-Meteo data over HTTPS.
+certifi>=2024.2.2
+# Only needed for --real / USE_REAL_LLM=1. Use a recent version: the real
+# client uses output_config structured outputs. `pip install -U anthropic`
+# if the real path errors on an unknown parameter.
+anthropic>=0.69
